@@ -31,7 +31,7 @@ do or does approximately) and limits met by the **AI-assisted development enviro
 | E1 | The Claude session cannot create GitHub repositories | Owner had to create `trading-system-omega` manually | Repository attached after creation |
 | E2 | GitHub API limited to attached repos | Stars, issues, release history of LEAN/vectorbt/etc. not queried | Licences read from LICENSE files; maintenance from PyPI release dates |
 | E3 | Network allow-list (e.g. cdn.plot.ly, most market-data sites blocked) | CDN-based reports not viewable in the build sandbox; no real data download | `--offline-report` embeds plotly.js; CSV import path for data you supply |
-| E4 | Build sandbox is Linux; no Windows runtime | Windows compatibility is by design, not yet executed | CI matrix runs on `windows-latest` (Python 3.12 & 3.13) |
+| E4 | Build sandbox is Linux; no Windows runtime | Windows could not be tested locally | Resolved: GitHub Actions runs the full suite on `windows-latest` (Python 3.12 & 3.13) — green on 2026-12-20 |
 | E5 | Remote copy to the PC cannot write into `.claude/` folders | Rules/skills had to be extracted from the zip manually | Now delivered via the GitHub repo (`git clone`) |
 | E6 | Claude memory is off for this project | No recall between sessions other than files | CLAUDE.md, docs/ and this register are the memory |
 | E7 | Sandbox files expire after ~30 days | Unpushed work would be lost | Everything is pushed to GitHub |
