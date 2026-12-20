@@ -64,3 +64,26 @@ def test_registry_conclusion_update_is_append_only(tmp_path):
     assert reg.get(rec.experiment_id).conclusion == "Rejected on synthetic data."
     assert reg.get(rec.experiment_id).metrics == rec.metrics
     assert len(reg.index.read_text().splitlines()) == 2
+
+
+def test_cli_portfolio(tmp_path):
+    root = ["--root", str(tmp_path)]
+    assert main([*root, "sample-universe", "--n", "3"]) == 0
+    assert (
+        main(
+            [
+                *root,
+                "portfolio-backtest",
+                "--dataset-ids",
+                "SYNTH_U0,SYNTH_U1,SYNTH_U2",
+                "--strategy",
+                "momentum_trend",
+                "--max-position-weight",
+                "0.4",
+            ]
+        )
+        == 0
+    )
+    rec = ExperimentRegistry(tmp_path / "experiments" / "results").list()[0]
+    assert "portfolio" in rec.tags and len(rec.provenance["instruments"]) == 3
+    assert rec.metrics["n_trials_same_dataset"] == 1 and "dsr" in rec.metrics

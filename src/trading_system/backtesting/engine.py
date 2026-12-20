@@ -18,6 +18,7 @@ truncation test in tests/unit/test_no_lookahead.py for every registered strategy
 
 from __future__ import annotations
 
+import hashlib
 import math
 import platform
 import subprocess
@@ -52,6 +53,8 @@ class BacktestResult:
     halt_diagnostic: dict[str, Any] | None
     provenance: dict[str, Any]
     warnings: list[str] = field(default_factory=list)
+    weights: pd.DataFrame | None = None  # per-instrument actual weights at close
+    quantities: pd.DataFrame | None = None  # per-instrument simulated quantities
 
     @property
     def equity_curve(self) -> pd.Series:
@@ -120,6 +123,15 @@ def _round_trips(fills: pd.DataFrame, instrument: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=cols)
 
 
+def _combined_fingerprint(fps: dict[str, str]) -> str:
+    if len(fps) == 1:
+        return next(iter(fps.values()))
+    h = hashlib.sha256()
+    for k in sorted(fps):
+        h.update(f"{k}:{fps[k]};".encode())
+    return h.hexdigest()
+
+
 def run_backtest(
     data: pd.DataFrame,
     config: BacktestConfig,
@@ -129,24 +141,72 @@ def run_backtest(
     risk_engine: RiskEngine | None = None,
 ) -> BacktestResult:
     """Simulate ``config.strategy_id`` on a single-instrument daily OHLCV frame."""
-    if data.empty:
-        raise OmegaError("Cannot backtest an empty dataset")
-    report = validate_ohlcv(data, adjustment=dataset_meta.adjustment if dataset_meta else "unknown")
-    if not report.is_valid and config.risk.halt_on_invalid_data:
-        report.raise_if_invalid()
+    return run_portfolio_backtest(
+        {instrument: data},
+        config,
+        dataset_metas={instrument: dataset_meta} if dataset_meta else None,
+        risk_engine=risk_engine,
+    )
 
+
+def run_portfolio_backtest(
+    datasets: dict[str, pd.DataFrame],
+    config: BacktestConfig,
+    *,
+    allocations: dict[str, float] | None = None,
+    dataset_metas: dict[str, DatasetMetadata] | None = None,
+    risk_engine: RiskEngine | None = None,
+) -> BacktestResult:
+    """Simulate one strategy applied independently to several instruments.
+
+    Target weight of instrument i at close t = strategy_signal_i(t) x allocation_i
+    (default allocation: 1/N). The risk engine then caps each position
+    (``max_position_weight``, concentration) and scales the whole book down if the
+    gross exposure would exceed ``max_gross_exposure`` / ``1 - min_cash_weight``.
+    At each open, sells are executed before buys so that freed cash can be reused.
+    Instruments trade on their own calendars: a missing bar means no fill and no
+    decision for that instrument; its last close is carried forward for valuation.
+    """
+    if not datasets:
+        raise OmegaError("No dataset given")
+    metas = dataset_metas or {}
+    insts = list(datasets)
+    alloc = allocations or {i: 1.0 / len(insts) for i in insts}
+    if set(alloc) != set(insts):
+        raise OmegaError("allocations must cover exactly the given instruments")
+    if any(a < 0 for a in alloc.values()) or sum(alloc.values()) > 1 + 1e-9:
+        raise OmegaError("allocations must be >= 0 and sum to <= 1 (no leverage)")
+
+    reports = {}
     strategy = create_strategy(config.strategy_id, **config.strategy_params)
-    # Causal weights over full history; history before ``start`` serves as warm-up.
-    weights_full = strategy.target_weights(data)
+    weights_full: dict[str, pd.Series] = {}
+    for inst, df in datasets.items():
+        if df.empty:
+            raise OmegaError(f"Cannot backtest an empty dataset ({inst})")
+        meta = metas.get(inst)
+        rep = validate_ohlcv(df, adjustment=meta.adjustment if meta else "unknown")
+        if not rep.is_valid and config.risk.halt_on_invalid_data:
+            rep.raise_if_invalid()
+        reports[inst] = rep
+        # Causal weights over full history; history before ``start`` serves as warm-up.
+        weights_full[inst] = strategy.target_weights(df)
 
-    sim = data
+    cal = pd.DatetimeIndex(
+        sorted(set().union(*(df.index for df in datasets.values()))), name="timestamp"
+    )
     if config.start:
-        sim = sim[sim.index >= pd.Timestamp(config.start)]
+        cal = cal[cal >= pd.Timestamp(config.start)]
     if config.end:
-        sim = sim[sim.index <= pd.Timestamp(config.end)]
-    if len(sim) < 2:
+        cal = cal[cal <= pd.Timestamp(config.end)]
+    if len(cal) < 2:
         raise OmegaError("Simulation window must contain at least 2 bars")
-    weights = weights_full.reindex(sim.index)
+    n = len(cal)
+    sims = {i: datasets[i].reindex(cal) for i in insts}
+    has_bar = {i: sims[i]["close"].notna().to_numpy() for i in insts}
+    o = {i: sims[i]["open"].to_numpy(float) for i in insts}
+    c = {i: sims[i]["close"].to_numpy(float) for i in insts}
+    vol = {i: sims[i]["volume"].to_numpy(float) for i in insts}
+    w_sig = {i: weights_full[i].reindex(cal).to_numpy(float) for i in insts}
 
     costs, ex = config.costs, config.execution
     impact = costs.one_way_price_impact_bps / 1e4
@@ -154,8 +214,8 @@ def run_backtest(
     pf = VirtualPortfolio(config.initial_capital)
     risk = risk_engine or RiskEngine(config.risk)
     risk.peak_equity = config.initial_capital
+    gross_cap = min(config.risk.max_gross_exposure, 1.0 - config.risk.min_cash_weight)
 
-    n = len(sim)
     rec = {
         k: np.full(n, np.nan)
         for k in (
@@ -168,112 +228,135 @@ def run_backtest(
             "approved_weight",
         )
     }
-    pending: dict[str, Any] | None = None
+    per = {k: {i: np.full(n, np.nan) for i in insts} for k in ("qty", "weight", "approved")}
+    pending: dict[str, dict[str, Any]] = {}
+    last_px: dict[str, float] = {}
     halted, halt_diag = False, None
     warnings: list[str] = []
     last_t = -1
 
-    idx = sim.index
-    o = sim["open"].to_numpy(float)
-    c = sim["close"].to_numpy(float)
     try:
         for t in range(n):
-            ts = idx[t]
-            bar = sim.iloc[t]
-            bar_ok = risk.check_bar(ts, bar)
+            ts = cal[t]
+            bar_ok = {}
+            for i in insts:
+                bar_ok[i] = bool(has_bar[i][t]) and risk.check_bar(ts, sims[i].iloc[t])
 
-            # ---------------- OPEN: execute pending order
-            if pending is not None:
-                qty = pending["quantity"]
+            # ---------------- OPEN: execute pending orders (sells first, then buys)
+            order_seq = sorted(pending.items(), key=lambda kv: kv[1]["quantity"] > 0)
+            for i, order in order_seq:
+                qty = order["quantity"]
                 side = "buy" if qty > 0 else "sell"
                 q = abs(qty)
-                if not bar_ok:
-                    warnings.append(f"{ts.date()}: order not filled (invalid bar)")
-                    q = 0.0
+                if not bar_ok[i]:
+                    why = "no bar" if not has_bar[i][t] else "invalid bar"
+                    warnings.append(f"{ts.date()} {i}: order not filled ({why})")
+                    continue
                 vol_cap = ex.max_participation_of_volume
-                if q > 0 and vol_cap is not None:
-                    pv = pending["prev_volume"]
+                if vol_cap is not None:
+                    pv = order["prev_volume"]
                     max_q = vol_cap * pv if (pv is not None and math.isfinite(pv)) else 0.0
                     if not ex.allow_fractional_shares:
                         max_q = math.floor(max_q)
                     if q > max_q:
                         warnings.append(
-                            f"{ts.date()}: fill capped by liquidity {q:.2f}->{max_q:.2f}"
+                            f"{ts.date()} {i}: fill capped by liquidity {q:.2f}->{max_q:.2f}"
                         )
                         q = max_q
+                if q <= 0:
+                    continue
+                ref = o[i][t]
+                price = ref * (1 + impact) if side == "buy" else ref * (1 - impact)
+                if side == "buy":
+                    q = risk.cap_buy_quantity(
+                        ts,
+                        q,
+                        price,
+                        comm_rate,
+                        costs.min_commission,
+                        pf.cash,
+                        ex.allow_fractional_shares,
+                    )
+                else:
+                    q = min(q, pf.quantity(i))
                 if q > 0:
-                    ref = o[t]
-                    price = ref * (1 + impact) if side == "buy" else ref * (1 - impact)
-                    if side == "buy":
-                        q = risk.cap_buy_quantity(
-                            ts,
-                            q,
-                            price,
-                            comm_rate,
-                            costs.min_commission,
-                            pf.cash,
-                            ex.allow_fractional_shares,
-                        )
-                    else:
-                        q = min(q, pf.quantity(instrument))
-                    if q > 0:
-                        commission = max(costs.min_commission, q * price * comm_rate)
-                        pf.apply_fill(
-                            Fill(
-                                ts,
-                                instrument,
-                                side,
-                                q,
-                                ref,
-                                price,
-                                commission,
-                                pending["decision_ts"],
-                            )
-                        )
-                pending = None
+                    commission = max(costs.min_commission, q * price * comm_rate)
+                    pf.apply_fill(
+                        Fill(ts, i, side, q, ref, price, commission, order["decision_ts"])
+                    )
+            pending = {}
 
             # ---------------- CLOSE: mark-to-market and monitor
-            px = c[t] if bar_ok else (c[last_t] if last_t >= 0 else o[t])
-            prices = {instrument: px}
+            for i in insts:
+                if bar_ok[i]:
+                    last_px[i] = c[i][t]
+                elif i not in last_px and has_bar[i][t] and math.isfinite(o[i][t]):
+                    last_px[i] = o[i][t]
+            prices = {i: last_px[i] for i in insts if i in last_px}
+            held = {i: q for i, q in pf.positions.items() if q}
             equity = pf.equity(prices)
-            risk.monitor(ts, equity=equity, cash=pf.cash, positions=pf.positions, prices=prices)
-            qty_held = pf.quantity(instrument)
+            risk.monitor(ts, equity=equity, cash=pf.cash, positions=held, prices=prices)
+            mv = 0.0
+            for i in insts:
+                q_i = pf.quantity(i)
+                v_i = q_i * prices.get(i, 0.0)
+                mv += v_i
+                per["qty"][i][t] = q_i
+                per["weight"][i][t] = v_i / equity if equity > 0 else 0.0
             rec["cash"][t] = pf.cash
-            rec["position_qty"][t] = qty_held
-            rec["position_value"][t] = qty_held * px
+            rec["position_qty"][t] = sum(pf.quantity(i) for i in insts)
+            rec["position_value"][t] = mv
             rec["equity"][t] = equity
-            rec["weight"][t] = qty_held * px / equity if equity > 0 else 0.0
+            rec["weight"][t] = mv / equity if equity > 0 else 0.0
             last_t = t
 
-            # ---------------- CLOSE: decision for next open
-            requested = float(weights.iloc[t])
-            rec["target_weight"][t] = requested
-            if t == n - 1 or not bar_ok:
-                continue  # no next open in window / unusable bar
-            decision = risk.review_target(ts, instrument, requested)
-            w = decision.approved_weight
-            rec["approved_weight"][t] = w
-            current_w = rec["weight"][t]
-            if abs(w - current_w) < ex.rebalance_threshold and not (w == 0 and qty_held > 0):
+            # ---------------- CLOSE: decisions for next open
+            requested = {
+                i: (w_sig[i][t] if math.isfinite(w_sig[i][t]) else 0.0) * alloc[i]
+                for i in insts
+                if has_bar[i][t]
+            }
+            rec["target_weight"][t] = sum(requested.values()) if requested else np.nan
+            if t == n - 1:
                 continue
-            target_qty = w * equity / c[t]
-            if not ex.allow_fractional_shares:
-                target_qty = math.floor(target_qty + 1e-9)
-            delta = target_qty - qty_held
-            if abs(delta) < 1e-9:
-                continue
-            if risk.allow_order(ts, instrument):
-                pending = {
-                    "quantity": delta,
-                    "decision_ts": ts,
-                    "prev_volume": float(sim["volume"].iloc[t]),
-                }
+            approved = {}
+            for i, w in requested.items():
+                if not bar_ok[i]:
+                    continue
+                approved[i] = risk.review_target(ts, i, w).approved_weight
+            # Instruments without a decision today keep their current weight in the book
+            book = {i: per["weight"][i][t] for i in insts if i not in approved}
+            approved = risk.scale_to_gross(ts, approved, fixed=book, cap=gross_cap)
+            if approved:
+                rec["approved_weight"][t] = sum(approved.values())
+            for i, w in approved.items():
+                per["approved"][i][t] = w
+                qty_held = pf.quantity(i)
+                current_w = per["weight"][i][t]
+                if abs(w - current_w) < ex.rebalance_threshold and not (w == 0 and qty_held > 0):
+                    continue
+                target_qty = w * equity / c[i][t]
+                if not ex.allow_fractional_shares:
+                    target_qty = math.floor(target_qty + 1e-9)
+                delta = target_qty - qty_held
+                if abs(delta) < 1e-9:
+                    continue
+                if risk.allow_order(ts, i):
+                    pending[i] = {
+                        "quantity": delta,
+                        "decision_ts": ts,
+                        "prev_volume": float(vol[i][t]),
+                    }
     except CircuitBreakerTripped as exc:
         halted, halt_diag = True, {"reason": exc.reason, **exc.diagnostic}
 
-    equity_df = pd.DataFrame(rec, index=idx)
+    equity_df = pd.DataFrame(rec, index=cal)
+    weights_df = pd.DataFrame(per["weight"], index=cal)
+    qty_df = pd.DataFrame(per["qty"], index=cal)
     if halted:
         equity_df = equity_df.iloc[: last_t + 1]
+        weights_df = weights_df.iloc[: last_t + 1]
+        qty_df = qty_df.iloc[: last_t + 1]
     fills_df = pd.DataFrame([f.as_dict() for f in pf.fills])
     if fills_df.empty:
         fills_df = pd.DataFrame(
@@ -290,19 +373,38 @@ def run_backtest(
                 "impact_cost",
             ]
         )
+    rts = [_round_trips(fills_df, i).assign(instrument=i) for i in insts]
+    round_trips = (
+        pd.concat(rts, ignore_index=True) if len(rts) > 1 else rts[0].drop(columns="instrument")
+    )
 
+    fps = {
+        i: (
+            metas[i].fingerprint
+            if metas.get(i) and metas[i].fingerprint
+            else fingerprint_frame(datasets[i])
+        )
+        for i in insts
+    }
+    single = len(insts) == 1
     provenance = {
         "disclaimer": SIMULATION_DISCLAIMER,
         "run_at": datetime.now(UTC).isoformat(),
-        "dataset_id": dataset_meta.dataset_id if dataset_meta else None,
-        "dataset_fingerprint": dataset_meta.fingerprint
-        if dataset_meta
-        else fingerprint_frame(data),
-        "instrument": instrument,
-        "sim_start": str(idx[0].date()),
-        "sim_end": str(idx[-1].date()),
+        "dataset_id": (
+            metas[insts[0]].dataset_id
+            if single and metas.get(insts[0])
+            else ",".join(m.dataset_id for m in metas.values()) or None
+        ),
+        "dataset_fingerprint": _combined_fingerprint(fps),
+        "instrument": insts[0] if single else ",".join(insts),
+        "instruments": insts,
+        "allocations": alloc,
+        "sim_start": str(cal[0].date()),
+        "sim_end": str(cal[-1].date()),
         "n_bars": int(len(equity_df)),
-        "data_validation_status": report.status,
+        "data_validation_status": (
+            reports[insts[0]].status if single else {i: r.status for i, r in reports.items()}
+        ),
         "execution_assumptions": config.execution.model_dump(),
         "cost_assumptions": config.costs.model_dump(),
         "cost_note": "All costs are hypothetical simulation parameters, not observed data.",
@@ -316,12 +418,14 @@ def run_backtest(
         strategy=strategy.describe(),
         equity=equity_df,
         fills=fills_df,
-        round_trips=_round_trips(fills_df, instrument),
+        round_trips=round_trips,
         risk_events=risk.to_frame(),
         halted=halted,
         halt_diagnostic=halt_diag,
         provenance=provenance,
         warnings=warnings,
+        weights=weights_df,
+        quantities=qty_df,
     )
 
 

@@ -39,6 +39,63 @@ def cmd_sample(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sample_universe(args: argparse.Namespace) -> int:
+    from trading_system.data.synthetic import SyntheticSpec
+
+    store = DatasetStore(_paths(args).data)
+    for k in range(args.n):
+        ds_id = f"SYNTH_U{k}"
+        spec = SyntheticSpec(seed=100 + k, start_price=50.0 + 25 * k)
+        meta = store.create_synthetic(ds_id, spec, overwrite=args.overwrite)
+        print(f"Created {meta.dataset_id}: {meta.n_rows} bars (seed {spec.seed})")
+    return 0
+
+
+def cmd_portfolio(args: argparse.Namespace) -> int:
+    from trading_system.backtesting.engine import run_portfolio_backtest
+
+    paths = _paths(args)
+    store = DatasetStore(paths.data)
+    ids = [x.strip() for x in args.dataset_ids.split(",") if x.strip()]
+    metas = {store.metadata(i).instrument + ":" + i: store.metadata(i) for i in ids}
+    data = {k: store.load(m.dataset_id) for k, m in metas.items()}
+    params = json.loads(args.params) if args.params else {}
+    from trading_system.config.settings import RiskLimits
+
+    cfg = BacktestConfig(
+        strategy_id=args.strategy,
+        strategy_params=params,
+        dataset_id=",".join(ids),
+        risk=RiskLimits(max_position_weight=args.max_position_weight),
+    )
+    results = {args.strategy: run_portfolio_backtest(data, cfg, dataset_metas=metas)}
+    for b in ("cash", "buy_and_hold"):
+        bcfg = cfg.model_copy(update={"strategy_id": b, "strategy_params": {}})
+        results[b] = run_portfolio_backtest(data, bcfg, dataset_metas=metas)
+    reports = {
+        k: compute_metrics(
+            r.equity_curve, round_trips=r.round_trips, fills=r.fills, weights=r.equity["weight"]
+        )
+        for k, r in results.items()
+    }
+    pd.set_option("display.width", 160)
+    print(SIMULATION_DISCLAIMER)
+    print("Benchmark 'buy_and_hold' here = equal-weight book rebalanced on 1% drift.")
+    print(metrics_table(reports).to_string())
+    exp_id = None
+    if not args.no_record:
+        rec = ExperimentRegistry(paths.experiments).record(
+            results, strategy_key=args.strategy, tags=["portfolio"]
+        )
+        exp_id = rec.experiment_id
+        print(f"Recorded experiment {exp_id}")
+    out = write_html_report(
+        results, paths.reports / f"{exp_id or 'portfolio'}.html", experiment_id=exp_id
+    )
+    print(f"Report: {out}")
+    return 3 if results[args.strategy].halted else 0
+
+
 def cmd_import(args: argparse.Namespace) -> int:
     store = DatasetStore(_paths(args).data)
     meta, rep = store.import_csv(
@@ -144,6 +201,19 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dataset-id", default="SYNTH_DAILY")
     s.add_argument("--overwrite", action="store_true")
     s.set_defaults(func=cmd_sample)
+
+    s = sub.add_parser("sample-universe", help="Generate N seeded synthetic instruments")
+    s.add_argument("--n", type=int, default=3)
+    s.add_argument("--overwrite", action="store_true")
+    s.set_defaults(func=cmd_sample_universe)
+
+    s = sub.add_parser("portfolio-backtest", help="One strategy over several datasets (1/N)")
+    s.add_argument("--dataset-ids", required=True, help="Comma-separated dataset ids")
+    s.add_argument("--strategy", default="momentum_trend")
+    s.add_argument("--params")
+    s.add_argument("--max-position-weight", type=float, default=1.0)
+    s.add_argument("--no-record", action="store_true")
+    s.set_defaults(func=cmd_portfolio)
 
     s = sub.add_parser("import-csv", help="Import and validate a CSV file")
     s.add_argument("csv")

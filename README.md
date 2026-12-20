@@ -20,7 +20,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 cd TRADING_SYSTEM_OMEGA
 uv python install 3.13          # project-local Python, global install untouched
 uv sync --all-extras            # creates .venv from pyproject.toml + uv.lock
-uv run pytest                   # 125 tests
+uv run pytest                   # 139 tests
 ```
 
 Without uv: `py -3.13 -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -e ".[ui]" pytest ruff`.
@@ -34,6 +34,8 @@ uv run omega sample-data                                   # seeded synthetic da
 uv run omega import-csv data\samples\sample_prices.csv --dataset-id SAMPLE --instrument XYZ
 uv run omega backtest --config experiments\configurations\strat001_momentum_baseline.toml
 uv run omega backtest --config experiments\configurations\strat002_mean_reversion_baseline.toml
+uv run omega sample-universe                               # 3 synthetic instruments
+uv run omega portfolio-backtest --dataset-ids SYNTH_U0,SYNTH_U1,SYNTH_U2 --max-position-weight 0.4
 uv run omega experiments                                   # registry
 uv run streamlit run app.py                                # dashboard → http://localhost:8501
 ```
@@ -44,7 +46,7 @@ Each backtest writes an HTML report to `reports\<EXPERIMENT-ID>.html` and a reco
 CSV format: one header row with date/open/high/low/close/volume columns (common aliases such as
 `Date`, `Close` are detected; extra columns like `Adj Close` are ignored but kept in the raw copy).
 
-## What is implemented (v0.1.0)
+## What is implemented (v0.2.0)
 
 | Area | Status |
 |---|---|
@@ -57,6 +59,11 @@ CSV format: one header row with date/open/high/low/close/volume columns (common 
 | Metrics with small-sample guards; benchmark comparison | TESTED |
 | Experiment registry, walk-forward folds, sensitivity, block-bootstrap Sharpe CI | TESTED |
 | HTML report, Streamlit dashboard (7 pages) | TESTED (headless) |
-| ML, regime detection, stat-arb, multi-asset portfolio | PLANNED |
+| Multi-asset portfolio engine (allocations, concentration & gross limits) | TESTED |
+| Probabilistic & Deflated Sharpe, purged K-fold | TESTED |
+| Core metrics vs empyrical-reloaded | VERIFIED |
+| ML, regime detection, stat-arb | PLANNED |
+
+Known limits: see `docs/LIMITATIONS.md`.
 
 See `docs/` for architecture, decisions, sources, licences, validation protocol and roadmap.

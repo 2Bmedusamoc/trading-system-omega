@@ -128,6 +128,26 @@ class RiskEngine:
         self.events.extend(ev)
         return RiskDecision(requested, w, tuple(ev))
 
+    def scale_to_gross(
+        self,
+        ts: pd.Timestamp,
+        approved: dict[str, float],
+        *,
+        fixed: dict[str, float],
+        cap: float,
+    ) -> dict[str, float]:
+        """Scale new targets down so that total exposure (new + unchanged book) <= cap."""
+        fixed_total = sum(max(0.0, w) for w in fixed.values() if math.isfinite(w))
+        new_total = sum(approved.values())
+        room = max(0.0, cap - fixed_total)
+        if new_total <= room + 1e-12:
+            return approved
+        factor = room / new_total if new_total > 0 else 0.0
+        self.events.append(
+            RiskEvent(str(ts), "adjusted", "gross_exposure", f"scaled new targets by {factor:.4f}")
+        )
+        return {i: w * factor for i, w in approved.items()}
+
     def allow_order(self, ts: pd.Timestamp, instrument: str) -> bool:
         """Duplicate-order protection: at most ``max_daily_orders`` per instrument per bar."""
         key = (str(pd.Timestamp(ts).date()), instrument)

@@ -15,9 +15,15 @@ reference (none yet).
 | M6 Risk & performance | Risk engine, circuit breakers, metrics, benchmark comparison, HTML report | TESTED |
 | M7 Experiments | Registry, config snapshots, fingerprints, walk-forward, sensitivity, bootstrap | TESTED |
 | M8 Dashboard | Streamlit 7 pages | TESTED (headless AppTest + screenshots); not yet used by a human |
-| M9 Advanced research | see below | PLANNED |
+| M9a Multi-asset engine | Portfolio simulation, concentration & gross limits | TESTED |
+| M9b Significance | PSR, DSR, purged K-fold | TESTED |
+| M9c Metrics verification | Core metrics vs empyrical-reloaded | VERIFIED (core metrics only) |
+| M9 Advanced research (rest) | Regimes, stat-arb, ML | PLANNED |
 
 ## Next priorities
+Done in 0.2.0: CI, independent metric verification, deflated Sharpe & purged K-fold,
+multi-asset engine.
+
 1. **Real data**: import a licensed daily dataset (e.g. an index ETF CSV) and run the full
    VALIDATION_PROTOCOL on STRAT-001/002 with a frozen hold-out.
 2. **Independent metric verification**: cross-check metrics against empyrical-reloaded on the

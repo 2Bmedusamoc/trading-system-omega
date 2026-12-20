@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,10 @@ import pandas as pd
 from pydantic import BaseModel, Field
 
 from trading_system.analytics.metrics import MetricReport, compute_metrics
+from trading_system.analytics.significance import (
+    deflated_sharpe_ratio,
+    probabilistic_sharpe_ratio,
+)
 from trading_system.backtesting.engine import BacktestResult
 
 
@@ -86,6 +91,7 @@ class ExperimentRegistry:
         main = results[key]
         cfg = main.config.model_dump(mode="json")
         m = _metrics_for(main)
+        self._add_significance(m, main)
         bench = {k: _metrics_for(r).values for k, r in results.items() if k != key}
         exp_id = self._new_id(cfg, main.provenance.get("dataset_fingerprint"))
         rec = ExperimentRecord(
@@ -122,6 +128,31 @@ class ExperimentRegistry:
         with self.index.open("a", encoding="utf-8") as fh:
             fh.write(rec.model_dump_json() + "\n")
         return rec
+
+    def _add_significance(self, m: MetricReport, main: BacktestResult) -> None:
+        """PSR vs 0 and DSR over every recorded trial on the same dataset fingerprint.
+
+        Each recorded experiment counts as one trial (benchmarks excluded), so the
+        deflation grows as more variants are tried — the registry makes the number of
+        trials explicit instead of hiding it.
+        """
+        fp = main.provenance.get("dataset_fingerprint")
+        r = main.returns
+        prior = [
+            rec.metrics["sharpe"] / math.sqrt(252)
+            for rec in self.list()
+            if rec.dataset_fingerprint == fp and rec.metrics.get("sharpe") is not None
+        ]
+        psr = probabilistic_sharpe_ratio(r)
+        current = psr.sharpe
+        trials = prior + ([current] if current is not None else [])
+        dsr = deflated_sharpe_ratio(r, trials)
+        m.values["psr_0"] = psr.psr
+        m.values["dsr"] = dsr.psr
+        m.values["n_trials_same_dataset"] = len(trials)
+        if psr.note:
+            m.notes["psr_0"] = psr.note
+        m.notes["dsr"] = dsr.note
 
     def list(self) -> list[ExperimentRecord]:
         if not self.index.exists():

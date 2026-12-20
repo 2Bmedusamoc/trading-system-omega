@@ -13,5 +13,9 @@
 | ADR-009 | 2026-12-20 | No broker connector, not even an inactive stub; enforced by a test | Project scope; makes real execution technically impossible | Accepted |
 | ADR-010 | 2026-12-20 | Metrics return `None` + reason under minimum sample sizes | Avoid misleading numbers | Accepted |
 | ADR-011 | 2026-12-20 | No Claude Code hooks yet | No repetitive check yet justifies one; `uv run pytest` + `ruff` are fast enough to run manually. Revisit if CI is added | Accepted |
+| ADR-012 | 2026-12-20 | Single-asset engine generalised to multi-asset; single-asset API kept as wrapper | One code path to test; golden values prove equivalence | Accepted |
+| ADR-013 | 2026-12-20 | PSR/DSR implemented in-house with stdlib `NormalDist` | Short closed-form formulas; avoids SciPy as a runtime dependency | Accepted |
+| ADR-014 | 2026-12-20 | empyrical-reloaded as a *dev-only* verification dependency | Independent reference for metrics without coupling runtime to it | Accepted |
+| ADR-015 | 2026-12-20 | Versioned experiment records (JSON) in git, Parquet/HTML artefacts ignored | Negative results preserved in history; artefacts reproducible | Accepted |
 | OPEN-001 | 2026-12-20 | Project licence | Not chosen (owner's decision). Until chosen, avoid copyleft and Commons-Clause dependencies | Open |
 | OPEN-002 | 2026-12-20 | Real historical data provider | Requires reviewing terms of use; CSV import covers first needs | Open |

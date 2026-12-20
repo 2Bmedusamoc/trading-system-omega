@@ -24,7 +24,7 @@ inspiration · C reference implementation · D optional future · E rejected.
 | NautilusTrader 1.231 | https://github.com/nautechsystems/nautilus_trader | LGPL-3.0 | High-performance event-driven platform | **C** reference (order/fill modelling) | Heavy; live-trading oriented |
 | zipline-reloaded 3.2.1 | https://github.com/stefan-jansen/zipline-reloaded | Apache-2.0 | Pipeline API, calendars | **C** reference / **D** | Heavy dependency tree (bundles, calendars) |
 | bt 1.4.1 | https://github.com/pmorissette/bt | MIT | Tree-based allocation backtests (used by FinRL-X) | **D** future for multi-asset allocation | — |
-| empyrical-reloaded 0.7.3 | https://github.com/stefan-jansen/empyrical-reloaded | Apache-2.0 | Performance metrics | **C** cross-check reference for our metrics | — |
+| empyrical-reloaded 0.7.3 | https://github.com/stefan-jansen/empyrical-reloaded | Apache-2.0 | Independent metric verification | **A** dev-only (tests) | Pulls scipy, bottleneck, peewee<3.17.4 (dev env only) |
 | QuantStats 0.0.86 | https://github.com/ranaroussi/quantstats | Apache-2.0 | Tear sheets | **D** optional report backend | Pre-1.0 API |
 | arch 9.0.0 | https://github.com/bashtage/arch | NCSA (BSD-like) | GARCH, bootstrap | **D** for M9 volatility regimes | — |
 | statsmodels 0.15.0 | https://github.com/statsmodels/statsmodels | BSD-3 | Cointegration, regressions | **D** for M9 stat-arb | — |

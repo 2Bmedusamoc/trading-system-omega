@@ -6,6 +6,7 @@ from trading_system.experiments.validation import (
     block_bootstrap_sharpe,
     chronological_split,
     parameter_sensitivity,
+    purged_kfold_splits,
     walk_forward_evaluate,
     walk_forward_folds,
 )
@@ -17,6 +18,7 @@ __all__ = [
     "block_bootstrap_sharpe",
     "chronological_split",
     "parameter_sensitivity",
+    "purged_kfold_splits",
     "walk_forward_evaluate",
     "walk_forward_folds",
 ]

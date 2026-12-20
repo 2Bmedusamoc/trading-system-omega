@@ -12,6 +12,7 @@
 | streamlit (extra `ui`) | 1.68.0 | Apache-2.0 | Local dashboard |
 | pytest (dev) | 9.2.0 | MIT | Tests |
 | ruff (dev) | 0.17.8 | MIT | Lint + format |
+| empyrical-reloaded (dev) | 0.7.3 | Apache-2.0 | Independent metric verification in tests |
 | uv | 0.11.x | MIT/Apache-2.0 | Env, Python and lockfile management (`uv.lock`) |
 
 Deliberately **not** installed yet (no current need): SciPy, statsmodels, scikit-learn, arch,

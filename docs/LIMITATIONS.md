@@ -1,0 +1,39 @@
+# Limitations register
+
+Updated 2026-12-20 (v0.2.0). Two kinds: limits of the **project** (what the software does not
+do or does approximately) and limits met by the **AI-assisted development environment**
+(what Claude could not do or verify while building it).
+
+## A. Project limitations
+
+| # | Limitation | Impact | Mitigation / next step |
+|---|---|---|---|
+| P1 | No real market data yet; all recorded results are on synthetic data | No conclusion about any real market is possible | Import a licensed daily CSV and apply VALIDATION_PROTOCOL.md |
+| P2 | Daily bars only; execution at next open | No intraday logic, no limit/stop orders | Acceptable for current research scope |
+| P3 | Cost model is linear (bps) | Market impact for large orders under-estimated | Square-root impact model (future) |
+| P4 | Liquidity = fraction of previous bar volume | Ignores intraday liquidity profile, auctions | Documented assumption |
+| P5 | No dividends, interest on cash, borrow, taxes, FX | Total-return comparisons biased if prices are not adjusted | Use split+dividend adjusted data; add cash rate |
+| P6 | Long-only, no leverage (by design) | Cannot study long/short stat-arb yet | Out of scope until explicitly decided |
+| P7 | Multi-asset: one strategy applied per instrument with fixed allocations | No cross-sectional ranking or optimiser | bt / Riskfolio-Lib evaluation (D) |
+| P8 | Survivorship bias not handled (no delisting data model) | Universe backtests flatter results | Point-in-time universe files |
+| P9 | Corporate actions only detected heuristically (extreme returns) | Unadjusted splits could pass as warnings | Require `adjustment` metadata on import |
+| P10 | DSR counts trials per dataset fingerprint in the local registry only | Trials run elsewhere or deleted are not counted | Keep one registry; never delete records |
+| P11 | Metrics verified vs empyrical for Sharpe/Sortino/vol/CAGR/MDD/Calmar/total return only | Trade statistics (win rate, PF, expectancy) not independently verified | Cross-check vs another engine |
+| P12 | Dashboard tested headless (AppTest + screenshots), not by a human | UX issues possible | Use it and report friction |
+| P13 | Single-process, in-memory | Large universes (thousands of assets, minute data) will be slow | DuckDB-based pipelines if needed |
+| P14 | ML / regimes / stat-arb not implemented | — | ROADMAP M9 |
+| P15 | Project licence not chosen | Redistribution unclear | Owner decision (OPEN-001) |
+
+## B. Limits met during AI-assisted development
+
+| # | Limit | Consequence | Workaround used |
+|---|---|---|---|
+| E1 | The Claude session cannot create GitHub repositories | Owner had to create `trading-system-omega` manually | Repository attached after creation |
+| E2 | GitHub API limited to attached repos | Stars, issues, release history of LEAN/vectorbt/etc. not queried | Licences read from LICENSE files; maintenance from PyPI release dates |
+| E3 | Network allow-list (e.g. cdn.plot.ly, most market-data sites blocked) | CDN-based reports not viewable in the build sandbox; no real data download | `--offline-report` embeds plotly.js; CSV import path for data you supply |
+| E4 | Build sandbox is Linux; no Windows runtime | Windows compatibility is by design, not yet executed | CI matrix runs on `windows-latest` (Python 3.12 & 3.13) |
+| E5 | Remote copy to the PC cannot write into `.claude/` folders | Rules/skills had to be extracted from the zip manually | Now delivered via the GitHub repo (`git clone`) |
+| E6 | Claude memory is off for this project | No recall between sessions other than files | CLAUDE.md, docs/ and this register are the memory |
+| E7 | Sandbox files expire after ~30 days | Unpushed work would be lost | Everything is pushed to GitHub |
+| E8 | Academic papers cited from reference knowledge | DOIs not re-verified online | Verify before formal citation |
+| E9 | No human interaction with the dashboard | Only automated checks | Owner review needed |

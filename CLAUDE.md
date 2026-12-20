@@ -19,7 +19,7 @@ Quantitative research & **historical simulation** platform (Python). Education a
 
 ## Commands (Windows PowerShell or bash)
 - Install: `uv sync --all-extras`
-- Tests: `uv run pytest` · Lint: `uv run ruff check .` · Format: `uv run ruff format .`
+- Tests: `uv run pytest` (CI: .github/workflows/ci.yml, Ubuntu + Windows) · Lint: `uv run ruff check .` · Format: `uv run ruff format .`
 - CLI: `uv run omega sample-data` · `uv run omega backtest --config experiments/configurations/strat001_momentum_baseline.toml`
 - Dashboard: `uv run streamlit run app.py`
 

@@ -29,7 +29,7 @@
 | `portfolio` | `VirtualPortfolio`, `Fill` — cash/positions bookkeeping, long-only |
 | `risk` | `RiskEngine` — limit clipping, duplicate-order guard, cash cap, state invariants, drawdown halt, emergency stop, data gate |
 | `backtesting` | Daily event loop, round-trip extraction, provenance, benchmark runner |
-| `analytics` | Metrics with sample-size guards; comparison table |
+| `analytics` | Metrics with sample-size guards; comparison table; PSR / Deflated Sharpe |
 | `experiments` | Append-only registry; chronological split, walk-forward, sensitivity, block bootstrap |
 | `reporting` | Plotly figures; self-contained HTML report |
 | `ui` | Streamlit pages (Overview, Data, Strategies, Backtest, Performance, Experiments, System health) |
@@ -44,5 +44,5 @@
 ## Extension points
 New data provider → function returning a canonical frame + `DatasetMetadata` (no core change).
 New strategy → subclass + `@register_strategy` (UI, CLI, tests pick it up).
-New metric → `analytics/metrics.py`. Multi-asset → `VirtualPortfolio` is already keyed by instrument;
-the engine loop is single-instrument today (ROADMAP M9).
+New metric → `analytics/metrics.py`. Multi-asset → `run_portfolio_backtest` (one strategy per
+instrument, allocations, concentration and gross-exposure limits; `run_backtest` wraps it).

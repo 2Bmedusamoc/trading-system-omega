@@ -156,3 +156,29 @@ def block_bootstrap_sharpe(
         "prob_sharpe_le_0": float(np.nanmean(stats <= 0)),
         "n": n,
     }
+
+
+def purged_kfold_splits(
+    n_obs: int, n_splits: int = 5, *, label_horizon: int = 1, embargo: int = 0
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Purged K-fold with embargo for labels spanning ``label_horizon`` bars.
+
+    Observation i uses information over bars [i, i + label_horizon - 1]. For each
+    contiguous test fold, training observations whose label window overlaps the test
+    window are PURGED, and the ``embargo`` bars following the test window are dropped
+    from training (López de Prado 2018, ch. 7). Returns (train_positions, test_positions).
+    """
+    if n_splits < 2 or n_splits > n_obs:
+        raise ValueError("need 2 <= n_splits <= n_obs")
+    if label_horizon < 1 or embargo < 0:
+        raise ValueError("label_horizon >= 1 and embargo >= 0 required")
+    pos = np.arange(n_obs)
+    label_end = pos + label_horizon - 1
+    out = []
+    for test in np.array_split(pos, n_splits):
+        t0, t1 = test[0], label_end[test[-1]]
+        overlaps = (label_end >= t0) & (pos <= t1)
+        embargoed = (pos > test[-1]) & (pos <= test[-1] + embargo + label_horizon - 1)
+        train = pos[~overlaps & ~embargoed]
+        out.append((train, test))
+    return out
