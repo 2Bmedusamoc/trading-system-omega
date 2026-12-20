@@ -1,0 +1,62 @@
+# TRADING SYSTEM Ω
+
+> **SIMULATION ONLY — NO REAL FINANCIAL TRANSACTIONS.**
+> Education and quantitative research platform. It contains no broker connector and cannot send
+> orders anywhere. Every result is a simulation on historical or synthetic data and is not
+> investment advice.
+
+Modular Python platform to import and validate market data, build causal features, run
+strategies through a common target-weight interface, simulate them day by day (signal at the
+close, fill at the next open with hypothetical costs), apply an independent risk engine, compute
+standardised metrics against benchmarks, and keep an append-only experiment registry. A local
+Streamlit dashboard exposes all of it.
+
+## Install (Windows PowerShell)
+
+```powershell
+# 1. Install uv once (official installer, https://docs.astral.sh/uv/)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+# 2. From the project folder
+cd TRADING_SYSTEM_OMEGA
+uv python install 3.13          # project-local Python, global install untouched
+uv sync --all-extras            # creates .venv from pyproject.toml + uv.lock
+uv run pytest                   # 125 tests
+```
+
+Without uv: `py -3.13 -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -e ".[ui]" pytest ruff`.
+
+macOS / Linux: same `uv` commands (installer: `curl -LsSf https://astral.sh/uv/install.sh | sh`).
+
+## Run
+
+```powershell
+uv run omega sample-data                                   # seeded synthetic dataset
+uv run omega import-csv data\samples\sample_prices.csv --dataset-id SAMPLE --instrument XYZ
+uv run omega backtest --config experiments\configurations\strat001_momentum_baseline.toml
+uv run omega backtest --config experiments\configurations\strat002_mean_reversion_baseline.toml
+uv run omega experiments                                   # registry
+uv run streamlit run app.py                                # dashboard → http://localhost:8501
+```
+
+Each backtest writes an HTML report to `reports\<EXPERIMENT-ID>.html` and a record in
+`experiments\results\`. (Reports load Plotly from its CDN; charts need internet the first time.)
+
+CSV format: one header row with date/open/high/low/close/volume columns (common aliases such as
+`Date`, `Close` are detected; extra columns like `Adj Close` are ignored but kept in the raw copy).
+
+## What is implemented (v0.1.0)
+
+| Area | Status |
+|---|---|
+| Data: CSV import, synthetic generator, Parquet store, provenance metadata, DuckDB SQL view | TESTED |
+| Data validation (missing, duplicates, order, OHLC, volume, gaps, frequency, stale, extreme moves, adjustment) | TESTED |
+| 21 indicators, 23 named causal features, evaluation-only forward labels | TESTED |
+| Strategy interface + registry; STRAT-001 Momentum/Trend; STRAT-002 Mean Reversion; 3 benchmarks | TESTED |
+| Daily simulator: close→next open, commission/spread/slippage, liquidity cap, whole shares | TESTED |
+| Independent risk engine: limits, cash, duplicate orders, drawdown halt, emergency stop, data gate | TESTED |
+| Metrics with small-sample guards; benchmark comparison | TESTED |
+| Experiment registry, walk-forward folds, sensitivity, block-bootstrap Sharpe CI | TESTED |
+| HTML report, Streamlit dashboard (7 pages) | TESTED (headless) |
+| ML, regime detection, stat-arb, multi-asset portfolio | PLANNED |
+
+See `docs/` for architecture, decisions, sources, licences, validation protocol and roadmap.

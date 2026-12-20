@@ -1,0 +1,21 @@
+# STRAT-002 baseline. Parameters are ILLUSTRATIVE (Bollinger 20 / 2σ convention).
+strategy_id = "mean_reversion_zscore"
+dataset_id = "SYNTH_DAILY"
+initial_capital = 100000.0
+benchmarks = ["cash", "buy_and_hold", "simple_momentum"]
+hypothesis = "Short-horizon deviations below a rolling mean partially revert, giving positive expectancy net of costs."
+
+[strategy_params]
+window = 20
+entry_z = -2.0
+exit_z = 0.0
+max_holding_bars = 20
+
+[costs]
+commission_bps = 5.0
+spread_bps = 5.0
+slippage_bps = 5.0
+
+[risk]
+max_position_weight = 1.0
+max_drawdown_halt = 0.6

@@ -1,0 +1,37 @@
+{
+  "dataset_fingerprint": "165ea47cc999822ffc18b17828d641fecbfec5fd7d068c376610a36950e52b08",
+  "strategies": {
+    "momentum_trend": {
+      "total_return": -0.2172291820062917,
+      "sharpe": -0.2856066518927709,
+      "max_drawdown": -0.3472641501799629,
+      "n_trades": 16,
+      "n_fills": 33,
+      "total_costs": 3296.8288006291336
+    },
+    "mean_reversion_zscore": {
+      "total_return": 0.19553787466626082,
+      "sharpe": 0.35649562134925233,
+      "max_drawdown": -0.17550972129022702,
+      "n_trades": 28,
+      "n_fills": 57,
+      "total_costs": 7535.508933373871
+    },
+    "buy_and_hold": {
+      "total_return": -0.13781437064887503,
+      "sharpe": -0.01984029941682912,
+      "max_drawdown": -0.39793758297070625,
+      "n_trades": 0,
+      "n_fills": 1,
+      "total_costs": 124.83706488749942
+    },
+    "simple_momentum": {
+      "total_return": -0.4071779576938186,
+      "sharpe": -0.5778104345945038,
+      "max_drawdown": -0.4307730274742738,
+      "n_trades": 32,
+      "n_fills": 65,
+      "total_costs": 5922.567669381809
+    }
+  }
+}

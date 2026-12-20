@@ -1,0 +1,28 @@
+# STRAT-001 baseline. Parameters are ILLUSTRATIVE literature conventions,
+# not optimised on historical returns. Costs are hypotheses.
+strategy_id = "momentum_trend"
+dataset_id = "SYNTH_DAILY"
+initial_capital = 100000.0
+benchmarks = ["cash", "buy_and_hold", "simple_momentum"]
+hypothesis = "Medium-horizon trends persist; being long only in established up-trends improves risk-adjusted return vs buy-and-hold."
+
+[strategy_params]
+fast_window = 50
+slow_window = 200
+momentum_window = 126
+use_momentum_filter = true
+
+[costs]
+commission_bps = 5.0
+spread_bps = 5.0
+slippage_bps = 5.0
+
+[execution]
+allow_fractional_shares = false
+max_participation_of_volume = 0.10
+rebalance_threshold = 0.01
+
+[risk]
+max_position_weight = 1.0
+max_gross_exposure = 1.0
+max_drawdown_halt = 0.6

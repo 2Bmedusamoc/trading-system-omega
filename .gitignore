@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Secrets — never commit
+.env
+.env.*
+*.key
+*.pem
+secrets.toml
+.streamlit/secrets.toml
+
+# Generated data & results (reproducible from configs + raw data)
+data/raw/*
+data/processed/*
+data/metadata/*
+!data/**/.gitkeep
+experiments/results/*/*.parquet
+# registry.jsonl and record.json stay versioned: negative results are preserved
+reports/*.html
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json
