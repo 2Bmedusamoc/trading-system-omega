@@ -1,6 +1,6 @@
 # Limitations register
 
-Updated 2026-12-20 (v0.2.0). Two kinds: limits of the **project** (what the software does not
+Updated 2026-12-20 (v0.3.0). Two kinds: limits of the **project** (what the software does not
 do or does approximately) and limits met by the **AI-assisted development environment**
 (what Claude could not do or verify while building it).
 
@@ -8,11 +8,13 @@ do or does approximately) and limits met by the **AI-assisted development enviro
 
 | # | Limitation | Impact | Mitigation / next step |
 |---|---|---|---|
-| P1 | No real market data yet; all recorded results are on synthetic data | No conclusion about any real market is possible | Import a licensed daily CSV and apply VALIDATION_PROTOCOL.md |
+| P1 | Real-data pipeline ready (Yahoo via yfinance, run locally) but first real study not yet run | No real-market conclusion yet | Run `scripts/windows/run_study.ps1` and send back the export |
+| P1b | Single real-data source (Yahoo, unofficial API, personal use) | Data errors cannot be cross-checked; API may break | Second source (OPEN-002); data validation flags anomalies |
+| P1c | ETF universe = ETFs that still exist today | Mild survivorship bias | Add delisted funds via CSV when available |
 | P2 | Daily bars only; execution at next open | No intraday logic, no limit/stop orders | Acceptable for current research scope |
 | P3 | Cost model is linear (bps) | Market impact for large orders under-estimated | Square-root impact model (future) |
 | P4 | Liquidity = fraction of previous bar volume | Ignores intraday liquidity profile, auctions | Documented assumption |
-| P5 | No dividends, interest on cash, borrow, taxes, FX | Total-return comparisons biased if prices are not adjusted | Use split+dividend adjusted data; add cash rate |
+| P5 | Taxes, borrow and FX not modelled; dividends only via adjusted prices; cash interest is a flat hypothetical rate | Results are pre-tax; non-USD investors bear FX risk | Yahoo adjusted prices include dividends; `cash_rate_annual` available; T-bill series planned |
 | P6 | Long-only, no leverage (by design) | Cannot study long/short stat-arb yet | Out of scope until explicitly decided |
 | P7 | Multi-asset: one strategy applied per instrument with fixed allocations | No cross-sectional ranking or optimiser | bt / Riskfolio-Lib evaluation (D) |
 | P8 | Survivorship bias not handled (no delisting data model) | Universe backtests flatter results | Point-in-time universe files |
@@ -30,7 +32,7 @@ do or does approximately) and limits met by the **AI-assisted development enviro
 |---|---|---|---|
 | E1 | The Claude session cannot create GitHub repositories | Owner had to create `trading-system-omega` manually | Repository attached after creation |
 | E2 | GitHub API limited to attached repos | Stars, issues, release history of LEAN/vectorbt/etc. not queried | Licences read from LICENSE files; maintenance from PyPI release dates |
-| E3 | Network allow-list (e.g. cdn.plot.ly, most market-data sites blocked) | CDN-based reports not viewable in the build sandbox; no real data download | `--offline-report` embeds plotly.js; CSV import path for data you supply |
+| E3 | Network allow-list (e.g. cdn.plot.ly, Yahoo and most market-data sites blocked in the build sandbox) | Claude cannot download market data itself | Downloads run on the user's PC (`run_study.ps1` / Remote Control); exports come back as zips |
 | E4 | Build sandbox is Linux; no Windows runtime | Windows could not be tested locally | Resolved: GitHub Actions runs the full suite on `windows-latest` (Python 3.12 & 3.13) — green on 2026-12-20 |
 | E5 | Remote copy to the PC cannot write into `.claude/` folders | Rules/skills had to be extracted from the zip manually | Now delivered via the GitHub repo (`git clone`) |
 | E6 | Claude memory is off for this project | No recall between sessions other than files | CLAUDE.md, docs/ and this register are the memory |

@@ -34,11 +34,14 @@ inspiration · C reference implementation · D optional future · E rejected.
 | pandas-ta 0.4.71b0 | https://github.com/twopirllc/pandas-ta | (no SPDX on PyPI) | Indicators | **E** rejected | Beta, unclear licence metadata |
 | ta 0.11.0 | https://github.com/bukosabino/ta | MIT | Indicators | **E** not needed | Last release 2023-11 |
 | TA-Lib | https://github.com/TA-Lib/ta-lib-python | BSD-2 | Indicators (C library) | **E** not needed | Native build on Windows is painful; our 21 indicators are short and tested |
+| yfinance 1.9.0 | https://github.com/ranaroussi/yfinance | Apache-2.0 (library) | Daily history download | **A** optional extra `data` | Library pulls requests, curl_cffi, websockets, protobuf. DATA: Yahoo terms — personal/research use only, no redistribution; unofficial API that can break |
+| Stooq | https://stooq.com | Website terms | Free daily history | **D** deferred | Requires an API key since ~March 2026 (pandas-datareader issue #1012) |
 | pandera 0.37 | https://github.com/pandera-dev/pandera | MIT | DataFrame schema validation | **D** | Our checks are domain-specific; revisit if schemas multiply |
 | MLflow 3.18 | https://github.com/mlflow/mlflow | Apache-2.0 | Experiment tracking | **D** | Our JSONL registry suffices; heavy server stack |
 
 Transitive licences of installed packages: see `uv pip list` / `uv tree`; all are permissive
 (MIT/BSD/Apache-2.0/PSF) as of this audit — re-check when adding dependencies.
 
-**Data sources.** Only local CSV and generated synthetic data are used. No external market-data
-provider is integrated; any future one requires a terms-of-use review recorded here first.
+**Data sources.** Synthetic data, user CSV files, and Yahoo Finance daily history downloaded on
+the user's own machine (personal research use). Raw downloaded prices are git-ignored and never
+leave that machine; study exports contain derived results only.

@@ -17,5 +17,9 @@
 | ADR-013 | 2026-12-20 | PSR/DSR implemented in-house with stdlib `NormalDist` | Short closed-form formulas; avoids SciPy as a runtime dependency | Accepted |
 | ADR-014 | 2026-12-20 | empyrical-reloaded as a *dev-only* verification dependency | Independent reference for metrics without coupling runtime to it | Accepted |
 | ADR-015 | 2026-12-20 | Versioned experiment records (JSON) in git, Parquet/HTML artefacts ignored | Negative results preserved in history; artefacts reproducible | Accepted |
+| ADR-016 | 2026-12-20 | Network access only in `data/providers/` (read-only history downloads) | Keeps the engine offline and order-incapable; enforced by test | Accepted |
+| ADR-017 | 2026-12-20 | Yahoo (yfinance) as first real-data source, run on the user's PC; exports contain derived results only | Free, long histories, adjusted prices; Yahoo terms = personal use, so no raw-data redistribution | Accepted |
+| ADR-018 | 2026-12-20 | Final hold-out (last 20%) evaluated at most once per study config, logged | Preserves an independent test despite iterative improvement | Accepted |
+| ADR-019 | 2026-12-20 | Stooq not integrated | Requires an API key since 2026 (pandas-datareader issue #1012) | Deferred |
+| OPEN-002 | 2026-12-20 | Second real-data source for cross-checking Yahoo | Needed to verify data quality (e.g. Tiingo/EODHD with key, or broker CSV exports) | Open |
 | OPEN-001 | 2026-12-20 | Project licence | Not chosen (owner's decision). Until chosen, avoid copyleft and Commons-Clause dependencies | Open |
-| OPEN-002 | 2026-12-20 | Real historical data provider | Requires reviewing terms of use; CSV import covers first needs | Open |

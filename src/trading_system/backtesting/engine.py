@@ -207,6 +207,20 @@ def run_portfolio_backtest(
     c = {i: sims[i]["close"].to_numpy(float) for i in insts}
     vol = {i: sims[i]["volume"].to_numpy(float) for i in insts}
     w_sig = {i: weights_full[i].reindex(cal).to_numpy(float) for i in insts}
+    valid = {}
+    for i in insts:
+        hi = sims[i]["high"].to_numpy(float)
+        lo = sims[i]["low"].to_numpy(float)
+        with np.errstate(invalid="ignore"):
+            px = np.vstack([o[i], hi, lo, c[i]])
+            valid[i] = (
+                np.isfinite(px).all(axis=0)
+                & (px > 0).all(axis=0)
+                & (hi >= np.maximum.reduce([o[i], c[i], lo]))
+                & (lo <= np.minimum.reduce([o[i], c[i], hi]))
+                & np.isfinite(vol[i])
+                & (vol[i] >= 0)
+            )
 
     costs, ex = config.costs, config.execution
     impact = costs.one_way_price_impact_bps / 1e4
@@ -214,6 +228,7 @@ def run_portfolio_backtest(
     pf = VirtualPortfolio(config.initial_capital)
     risk = risk_engine or RiskEngine(config.risk)
     risk.peak_equity = config.initial_capital
+    cash_rate_bar = (1.0 + config.cash_rate_annual) ** (1.0 / 252) - 1.0
     gross_cap = min(config.risk.max_gross_exposure, 1.0 - config.risk.min_cash_weight)
 
     rec = {
@@ -240,7 +255,12 @@ def run_portfolio_backtest(
             ts = cal[t]
             bar_ok = {}
             for i in insts:
-                bar_ok[i] = bool(has_bar[i][t]) and risk.check_bar(ts, sims[i].iloc[t])
+                if not has_bar[i][t]:
+                    bar_ok[i] = False
+                elif valid[i][t]:
+                    bar_ok[i] = True  # fast path; same rules as RiskEngine.check_bar
+                else:
+                    bar_ok[i] = risk.check_bar(ts, sims[i].iloc[t])  # halts or logs
 
             # ---------------- OPEN: execute pending orders (sells first, then buys)
             order_seq = sorted(pending.items(), key=lambda kv: kv[1]["quantity"] > 0)
@@ -286,7 +306,9 @@ def run_portfolio_backtest(
                     )
             pending = {}
 
-            # ---------------- CLOSE: mark-to-market and monitor
+            # ---------------- CLOSE: interest on idle cash, mark-to-market, monitor
+            if t > 0 and cash_rate_bar > 0:
+                pf.accrue_interest(cash_rate_bar)
             for i in insts:
                 if bar_ok[i]:
                     last_px[i] = c[i][t]
@@ -412,6 +434,8 @@ def run_portfolio_backtest(
         "random_seed": config.random_seed,
         "total_commission": pf.total_commission,
         "total_impact_cost": pf.total_impact_cost,
+        "total_cash_interest": pf.total_interest,
+        "cash_rate_annual": config.cash_rate_annual,
     }
     return BacktestResult(
         config=config,

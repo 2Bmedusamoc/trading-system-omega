@@ -53,6 +53,7 @@ class VirtualPortfolio:
     fills: list[Fill] = field(default_factory=list)
     total_commission: float = 0.0
     total_impact_cost: float = 0.0
+    total_interest: float = 0.0
 
     def __post_init__(self) -> None:
         if self.initial_capital <= 0:
@@ -67,6 +68,15 @@ class VirtualPortfolio:
 
     def equity(self, prices: dict[str, float]) -> float:
         return self.cash + self.market_value(prices)
+
+    def accrue_interest(self, rate_per_bar: float) -> float:
+        """Credit simulated interest on positive cash (no borrowing in this scope)."""
+        if rate_per_bar <= 0 or self.cash <= 0:
+            return 0.0
+        interest = self.cash * rate_per_bar
+        self.cash += interest
+        self.total_interest += interest
+        return interest
 
     def apply_fill(self, fill: Fill) -> None:
         if fill.quantity <= 0:

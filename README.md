@@ -20,7 +20,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 cd TRADING_SYSTEM_OMEGA
 uv python install 3.13          # project-local Python, global install untouched
 uv sync --all-extras            # creates .venv from pyproject.toml + uv.lock
-uv run pytest                   # 139 tests
+uv run pytest                   # 146 tests
 ```
 
 Without uv: `py -3.13 -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -e ".[ui]" pytest ruff`.
@@ -46,7 +46,16 @@ Each backtest writes an HTML report to `reports\<EXPERIMENT-ID>.html` and a reco
 CSV format: one header row with date/open/high/low/close/volume columns (common aliases such as
 `Date`, `Close` are detected; extra columns like `Adj Close` are ignored but kept in the raw copy).
 
-## What is implemented (v0.2.0)
+## Real data & local training (Windows)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\run_study.ps1
+```
+Downloads real daily history on your machine (Yahoo Finance, personal/research use), trains
+strategies with walk-forward validation and writes `exports\STUDY-….zip` (derived results only)
+to send back for analysis. Guide: `docs/LOCAL_TRAINING.md`.
+
+## What is implemented (v0.3.0)
 
 | Area | Status |
 |---|---|
@@ -62,6 +71,7 @@ CSV format: one header row with date/open/high/low/close/volume columns (common 
 | Multi-asset portfolio engine (allocations, concentration & gross limits) | TESTED |
 | Probabilistic & Deflated Sharpe, purged K-fold | TESTED |
 | Core metrics vs empyrical-reloaded | VERIFIED |
+| Real-data providers, walk-forward training, study export/ingest, hold-out guard | TESTED (offline) |
 | ML, regime detection, stat-arb | PLANNED |
 
 Known limits: see `docs/LIMITATIONS.md`.

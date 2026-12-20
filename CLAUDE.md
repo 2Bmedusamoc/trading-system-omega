@@ -7,6 +7,8 @@ Quantitative research & **historical simulation** platform (Python). Education a
   not even an inactive stub. `tests/unit/test_safety.py` enforces this.
 - Long-only, zero leverage, no short selling in the current scope.
 - No LLM/API call inside the engine; no API key may be required to run anything.
+- Network access only in `data/providers/` (read-only history). Raw downloaded prices never leave
+  the user's machine; exports carry derived results only. Final hold-out: evaluate once.
 - Present every result as a simulation on historical/synthetic data, never as advice.
 
 ## Layout
@@ -22,6 +24,7 @@ Quantitative research & **historical simulation** platform (Python). Education a
 - Tests: `uv run pytest` (CI: .github/workflows/ci.yml, Ubuntu + Windows) · Lint: `uv run ruff check .` · Format: `uv run ruff format .`
 - CLI: `uv run omega sample-data` · `uv run omega backtest --config experiments/configurations/strat001_momentum_baseline.toml`
 - Dashboard: `uv run streamlit run app.py`
+- Real-data study (user's PC): `scripts/windows/run_study.ps1` → `exports/STUDY-*.zip`; analyse with `uv run omega ingest-study <zip>`
 
 ## Conventions
 - Strategies subclass `Strategy`, declare a full `StrategySpec` and a pydantic `Params`, return

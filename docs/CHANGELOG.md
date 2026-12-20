@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 — 2026-12-20
+- **Real data providers** (`data/providers/`): Yahoo Finance via yfinance (optional extra `data`,
+  split+dividend adjusted), CSV folder provider; versioned downloads (`save_download`) never
+  overwrite a previous version. Network access is confined to this package (safety test).
+- **Walk-forward training** (`experiments/training.py`): grid search on each training window,
+  evaluation on the next unseen window, stitched out-of-sample returns, parameter stability,
+  every trial recorded.
+- **Study pipeline** (`omega study`, `studies/etf_core.toml`): download → validate → dev/hold-out
+  split → train → benchmarks → PSR/DSR → export zip of derived results only. Hold-out usage
+  logged and protected. `omega ingest-study` to analyse exports.
+- `scripts/windows/run_study.ps1`: one-click local run on Windows.
+- Hypothetical interest on idle cash (`cash_rate_annual`, default 0).
+- Engine fast path for bar validation (~10× faster on multi-asset runs).
+- 146 tests.
+
 ## 0.2.0 — 2026-12-20
 - **Multi-asset engine**: `run_portfolio_backtest` (one strategy per instrument, 1/N or custom
   allocations, per-position concentration cap, portfolio gross-exposure scaling, sells before

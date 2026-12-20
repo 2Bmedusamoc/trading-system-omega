@@ -96,6 +96,53 @@ def cmd_portfolio(args: argparse.Namespace) -> int:
     return 3 if results[args.strategy].halted else 0
 
 
+def cmd_fetch(args: argparse.Namespace) -> int:
+    from trading_system.data.providers import get_provider
+
+    store = DatasetStore(_paths(args).data)
+    fetch = get_provider(args.provider)
+    rc = 0
+    for tk in args.tickers:
+        try:
+            meta = store.save_download(fetch(tk, args.start, args.end))
+            print(
+                f"{tk}: {meta.dataset_id} {meta.n_rows} bars {meta.start:%Y-%m-%d}→"
+                f"{meta.end:%Y-%m-%d} validation={meta.validation_status}"
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(f"{tk}: FAILED {exc}", file=sys.stderr)
+            rc = 2
+    return rc
+
+
+def cmd_study(args: argparse.Namespace) -> int:
+    from trading_system.research import load_study_config, run_study
+
+    cfg = load_study_config(args.config)
+    if args.no_refresh:
+        cfg = cfg.model_copy(update={"refresh_data": False})
+    meta = run_study(
+        cfg, paths=_paths(args), evaluate_holdout=args.holdout, force_holdout=args.force_holdout
+    )
+    print(f"\nExport to send back: {meta['export_zip']}")
+    return 0
+
+
+def cmd_ingest(args: argparse.Namespace) -> int:
+    from trading_system.research import ingest_study
+
+    s = ingest_study(args.zip, _paths(args))
+    pd.set_option("display.width", 160)
+    print(f"{s['run_id']} — {s['study']['name']} — tickers {s['tickers_used']}")
+    print(
+        f"development {s['development']}, hold-out {s['holdout']} "
+        f"(evaluated: {s['holdout_evaluated']})"
+    )
+    print(pd.DataFrame(s["oos_summary"]).round(4).to_string(index=False))
+    print(f"Unpacked to {s['imported_to']}")
+    return 0
+
+
 def cmd_import(args: argparse.Namespace) -> int:
     store = DatasetStore(_paths(args).data)
     meta, rep = store.import_csv(
@@ -214,6 +261,28 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--max-position-weight", type=float, default=1.0)
     s.add_argument("--no-record", action="store_true")
     s.set_defaults(func=cmd_portfolio)
+
+    s = sub.add_parser("fetch-data", help="Download daily history (runs on your machine)")
+    s.add_argument("tickers", nargs="+")
+    s.add_argument("--provider", default="yahoo", choices=["yahoo", "csv_folder"])
+    s.add_argument("--start", default="2000-01-01")
+    s.add_argument("--end")
+    s.set_defaults(func=cmd_fetch)
+
+    s = sub.add_parser("study", help="Real-data walk-forward study + export zip")
+    s.add_argument("--config", default="studies/etf_core.toml")
+    s.add_argument("--no-refresh", action="store_true", help="Use cached data only")
+    s.add_argument(
+        "--holdout",
+        action="store_true",
+        help="Evaluate the final hold-out ONCE (logged; refused if already used)",
+    )
+    s.add_argument("--force-holdout", action="store_true")
+    s.set_defaults(func=cmd_study)
+
+    s = sub.add_parser("ingest-study", help="Unpack a study export for analysis")
+    s.add_argument("zip")
+    s.set_defaults(func=cmd_ingest)
 
     s = sub.add_parser("import-csv", help="Import and validate a CSV file")
     s.add_argument("csv")

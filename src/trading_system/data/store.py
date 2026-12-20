@@ -116,6 +116,42 @@ class DatasetStore:
         meta = self.save(df, meta, overwrite=overwrite)
         return meta, report
 
+    def save_download(self, result, *, dataset_id: str | None = None) -> DatasetMetadata:
+        """Persist a provider ``DownloadResult``; never overwrites a different version.
+
+        If ``dataset_id`` exists with the same fingerprint it is reused; if the data
+        changed (new bars, revised history) a new version ``<id>__vYYYYMMDD[_n]`` is
+        created so earlier experiments stay reproducible.
+        """
+        base_id = dataset_id or result.ticker.replace("^", "IDX_").replace("=", "_")
+        df = result.data
+        fp = fingerprint_frame(df)
+        candidate, n = base_id, 1
+        while self.exists(candidate):
+            if self.metadata(candidate).fingerprint == fp:
+                return self.metadata(candidate)
+            stamp = result.retrieved_at.strftime("%Y%m%d")
+            candidate = f"{base_id}__v{stamp}" + (f"_{n}" if n > 1 else "")
+            n += 1
+        meta = DatasetMetadata(
+            dataset_id=candidate,
+            instrument=result.ticker,
+            source=result.source,
+            timezone=result.timezone,
+            currency=result.currency,
+            adjustment=result.adjustment,  # type: ignore[arg-type]
+            data_license=result.data_license,
+            retrieved_at=result.retrieved_at,
+            notes="; ".join(result.notes),
+            limitations=["Downloaded data: verify against a second source before relying on it."],
+        )
+        return self.save(df, meta)
+
+    def latest_for(self, instrument: str) -> DatasetMetadata | None:
+        """Most recently imported dataset for an instrument."""
+        cands = [m for m in self.list() if m.instrument == instrument]
+        return max(cands, key=lambda m: m.imported_at) if cands else None
+
     def create_synthetic(
         self,
         dataset_id: str = "SYNTH_DAILY",

@@ -18,6 +18,7 @@ reference (none yet).
 | M9a Multi-asset engine | Portfolio simulation, concentration & gross limits | TESTED |
 | M9b Significance | PSR, DSR, purged K-fold | TESTED |
 | M9c Metrics verification | Core metrics vs empyrical-reloaded | VERIFIED (core metrics only) |
+| M10 Real data & local training | Providers, walk-forward training, study export/ingest, hold-out guard | TESTED (offline); first real run pending |
 | M9 Advanced research (rest) | Regimes, stat-arb, ML | PLANNED |
 
 ## Next priorities

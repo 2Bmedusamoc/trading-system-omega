@@ -69,6 +69,9 @@ class BacktestConfig(_Frozen):
     start: date | None = None
     end: date | None = None
     initial_capital: float = Field(100_000.0, gt=0)
+    cash_rate_annual: float = Field(
+        0.0, ge=0, le=0.25, description="Hypothetical interest earned on idle cash (annual)"
+    )
     costs: CostModel = Field(default_factory=CostModel)
     execution: ExecutionModel = Field(default_factory=ExecutionModel)
     risk: RiskLimits = Field(default_factory=RiskLimits)

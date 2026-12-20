@@ -1,0 +1,44 @@
+# Core multi-asset ETF study (real data, downloaded on YOUR machine).
+# Yahoo data: personal / research use only — raw prices never leave your PC.
+# Parameters below are grids for walk-forward TRAINING: values are chosen on past
+# windows only and judged on the following unseen window.
+name = "etf_core_v1"
+description = "11 liquid US-listed ETFs across equities, bonds, credit, gold, commodities, REITs"
+provider = "yahoo"
+tickers = ["SPY", "QQQ", "IWM", "EFA", "EEM", "TLT", "IEF", "LQD", "GLD", "DBC", "VNQ"]
+start = "2005-01-01"
+holdout_fraction = 0.2        # last 20% of history kept aside (evaluate once with --holdout)
+train_years = 4.0
+test_years = 1.0
+embargo_days = 5
+objective = "sharpe"
+initial_capital = 100000.0
+cash_rate_annual = 0.0        # conservative: no interest on idle cash
+max_position_weight = 0.25    # concentration limit per ETF
+
+[costs]
+commission_bps = 2.0
+spread_bps = 3.0
+slippage_bps = 3.0
+
+[execution]
+allow_fractional_shares = true
+max_participation_of_volume = 0.05
+rebalance_threshold = 0.02
+
+[[strategies]]
+id = "momentum_trend"
+[strategies.grid]
+fast_window = [20, 50, 100]
+slow_window = [150, 200, 250]
+
+[[strategies]]
+id = "mean_reversion_zscore"
+[strategies.grid]
+window = [10, 20, 40]
+entry_z = [-1.5, -2.0, -2.5]
+
+[[strategies]]
+id = "simple_momentum"
+[strategies.grid]
+lookback = [126, 252]
