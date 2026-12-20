@@ -238,6 +238,11 @@ def run_study(
                 hist,
                 base.model_copy(update={"strategy_id": sid, "start": s.date(), "end": e.date()}),
             )
+            if r.halted:
+                # A truncated benchmark would silently corrupt every comparison.
+                raise OmegaError(
+                    f"Benchmark '{sid}' halted in window {s.date()}→{e.date()}: {r.halt_diagnostic}"
+                )
             rets.append(r.returns)
         out = pd.concat(rets).sort_index()
         return out[~out.index.duplicated()]
@@ -258,6 +263,11 @@ def run_study(
             ]
         strat_out[st.id] = {"n_trials": tr.n_trials, "param_stability": tr.param_stability}
         log(f"training {st.id}: done ({tr.n_trials} trials)")
+        n_bad = int((tr.folds["status"] != "ok").sum()) if not tr.folds.empty else 0
+        if n_bad:
+            errs = tr.trials.loc[tr.trials["error"].astype(bool), "error"]
+            first = errs.iloc[0] if not errs.empty else "n/a"
+            log(f"WARNING {st.id}: {n_bad}/{len(tr.folds)} folds not ok; first error: {first}")
 
     eq = pd.DataFrame({k: (1 + v).cumprod() for k, v in oos.items()}).ffill()
     eq.round(6).to_csv(out_dir / "oos_equity_normalised.csv")

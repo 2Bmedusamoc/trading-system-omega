@@ -31,7 +31,16 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 
 Write-Host "Syncing dependencies (locked)..."
 uv sync --all-extras --locked
-if ($LASTEXITCODE -ne 0) { throw "uv sync failed" }
+if ($LASTEXITCODE -ne 0) {
+    # "os error 17" (cross-drive move) happens when %LOCALAPPDATA% is redirected, e.g. when
+    # launched from a sandboxed app: retry with uv cache/temp in the user folder.
+    Write-Host "Retrying with uv cache/temp in $env:USERPROFILE ..."
+    $env:UV_CACHE_DIR = "$env:USERPROFILE\.uv-cache"
+    $env:TMP = "$env:USERPROFILE\.uv-tmp"; $env:TEMP = $env:TMP
+    New-Item -ItemType Directory -Force -Path $env:UV_CACHE_DIR, $env:TMP | Out-Null
+    uv sync --all-extras --locked
+    if ($LASTEXITCODE -ne 0) { throw "uv sync failed" }
+}
 
 $cmd = @("run", "omega", "study", "--config", $Config)
 if ($Holdout) { $cmd += "--holdout" }

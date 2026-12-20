@@ -20,7 +20,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 cd TRADING_SYSTEM_OMEGA
 uv python install 3.13          # project-local Python, global install untouched
 uv sync --all-extras            # creates .venv from pyproject.toml + uv.lock
-uv run pytest                   # 158 tests
+uv run pytest                   # 163 tests
 ```
 
 Without uv: `py -3.13 -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -e ".[ui]" pytest ruff`.
@@ -75,7 +75,7 @@ Fills happen at the next bar's open like the Omega engine, but TradingView sizes
 The scripts emit `alert()` messages for visual alerts. **Never connect these alerts to a
 broker (webhooks)**: that would be real automated trading, outside this project's scope.
 
-## What is implemented (v0.4.0)
+## What is implemented (v0.4.1)
 
 | Area | Status |
 |---|---|

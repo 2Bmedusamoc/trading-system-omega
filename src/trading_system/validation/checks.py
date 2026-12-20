@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from trading_system.core.errors import DataValidationError
-from trading_system.core.schema import OHLCV_COLUMNS, PRICE_COLUMNS
+from trading_system.core.schema import OHLCV_COLUMNS, PRICE_COLUMNS, ohlc_coherent
 
 
 class Severity(StrEnum):
@@ -201,12 +201,9 @@ def validate_ohlcv(
         )
 
     # OHLC coherence (small tolerance for rounding)
-    tol = 1e-9
     o, h, lo, c = (df[k].to_numpy(dtype=float) for k in PRICE_COLUMNS)
-    with np.errstate(invalid="ignore"):
-        bad_hi = h + tol < np.maximum.reduce([o, c, lo])
-        bad_lo = lo - tol > np.minimum.reduce([o, c, h])
-    bad = bad_hi | bad_lo
+    finite = np.isfinite(o) & np.isfinite(h) & np.isfinite(lo) & np.isfinite(c)
+    bad = finite & ~ohlc_coherent(o, h, lo, c)
     if bad.any():
         add(
             ValidationIssue(

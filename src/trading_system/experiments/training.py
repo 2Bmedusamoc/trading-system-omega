@@ -56,6 +56,11 @@ def _score(res, objective: str) -> float:
     return float(v) if v is not None and math.isfinite(v) else -math.inf
 
 
+def _halt_text(diag: dict[str, Any] | None) -> str:
+    diag = diag or {}
+    return f"{diag.get('reason', diag.get('rule', 'unknown'))} at {diag.get('timestamp', '?')}"
+
+
 def walk_forward_train(
     datasets: dict[str, pd.DataFrame],
     base: BacktestConfig,
@@ -83,8 +88,10 @@ def walk_forward_train(
                     }
                 )
                 res = run_portfolio_backtest(hist_train, cfg, allocations=allocations)
-                score = _score(res, objective) if not res.halted else -math.inf
-                err = ""
+                if res.halted:
+                    score, err = -math.inf, "halted: " + _halt_text(res.halt_diagnostic)
+                else:
+                    score, err = _score(res, objective), ""
             except Exception as exc:  # noqa: BLE001 - invalid combos are recorded, not hidden
                 score, err = -math.inf, str(exc)
             trial_rows.append({"fold": f.fold, **params, "train_score": score, "error": err})
@@ -124,6 +131,7 @@ def walk_forward_train(
                 "test_start": f.test_start.date(),
                 "test_end": f.test_end.date(),
                 "status": "halted" if res.halted else "ok",
+                "halt_reason": _halt_text(res.halt_diagnostic) if res.halted else "",
                 "train_score": best_score,
                 **{f"param_{k}": v for k, v in best.items()},
                 **{

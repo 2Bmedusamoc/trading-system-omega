@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.1 — 2026-12-20
+Fixes found by the first real-data study (see docs/EXPERIMENTS.md, STUDY-01).
+- **Bug (blocking):** the risk engine and the engine's fast path compared OHLC without
+  tolerance, so Yahoo's adjusted-price float noise (e.g. high=46.68211364746093 <
+  close=46.68211364746094, 74 bars over 11 ETFs) halted every backtest: training found no
+  valid parameters. One shared check `core.schema.ohlc_coherent` (relative tol 1e-9) is now
+  used by the validator, the engine and the risk engine.
+- **Bug (silent):** study benchmarks ignored halts and were truncated. A halted benchmark now
+  stops the study with an error; training trials record `halted: <reason> at <date>`, folds
+  get a `halt_reason` column, and the study log warns when folds fail.
+- Launcher and `run_study.ps1` retry `uv sync` with cache/temp in the user folder after the
+  "os error 17" (cross-drive move) seen when %LOCALAPPDATA% is redirected.
+- Regression tests on noisy adjusted prices (163 tests).
+
 ## 0.4.0 — 2026-12-20
 - **Windows launcher** `OmegaLauncher.exe` (`launcher/omega_launcher.py`, stdlib only): menu to
   run a study, open the dashboard, update (git pull + uv sync), run the hold-out (confirmation

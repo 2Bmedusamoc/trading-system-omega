@@ -1,6 +1,6 @@
 # Limitations register
 
-Updated 2026-12-20 (v0.4.0). Two kinds: limits of the **project** (what the software does not
+Updated 2026-12-20 (v0.4.1). Two kinds: limits of the **project** (what the software does not
 do or does approximately) and limits met by the **AI-assisted development environment**
 (what Claude could not do or verify while building it).
 
@@ -8,7 +8,8 @@ do or does approximately) and limits met by the **AI-assisted development enviro
 
 | # | Limitation | Impact | Mitigation / next step |
 |---|---|---|---|
-| P1 | Real-data pipeline ready (Yahoo via yfinance, run locally) but first real study not yet run | No real-market conclusion yet | Run `scripts/windows/run_study.ps1` and send back the export |
+| P1 | First real study done (STUDY-01): no strategy beats 1/N buy-and-hold, none significant (DSR ≤ 0.27) | Current strategies have no demonstrated edge | New hypotheses must be pre-registered and counted in the DSR; hold-out kept for one final candidate |
+| P1a | CI only uses clean synthetic data, so the OHLC float-noise bug reached the first real run | Real-data quirks can slip through | Regression test added; consider a small licensed real sample in CI |
 | P1b | Single real-data source (Yahoo, unofficial API, personal use) | Data errors cannot be cross-checked; API may break | Second source (OPEN-002); data validation flags anomalies |
 | P1c | ETF universe = ETFs that still exist today | Mild survivorship bias | Add delisted funds via CSV when available |
 | P2 | Daily bars only; execution at next open | No intraday logic, no limit/stop orders | Acceptable for current research scope |
@@ -42,3 +43,5 @@ do or does approximately) and limits met by the **AI-assisted development enviro
 | E7 | Sandbox files expire after ~30 days | Unpushed work would be lost | Everything is pushed to GitHub |
 | E8 | Academic papers cited from reference knowledge | DOIs not re-verified online | Verify before formal citation |
 | E9 | No human interaction with the dashboard | Only automated checks | Owner review needed |
+| E10 | Releases and tag pushes are refused for this Claude session | The .exe is built (workflow artifact) but cannot be published as a Release by Claude | Owner publishes a Release in the GitHub UI; the workflow then attaches the exe |
+| E11 | uv fails with "os error 17" when started from the sandboxed Claude app (redirected %LOCALAPPDATA%) | First study run on the PC failed at install | Automatic retry with cache/temp in the user folder |

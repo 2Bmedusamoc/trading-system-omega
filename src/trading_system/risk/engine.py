@@ -17,6 +17,7 @@ import pandas as pd
 
 from trading_system.config.settings import RiskLimits
 from trading_system.core.errors import CircuitBreakerTripped
+from trading_system.core.schema import ohlc_coherent
 
 
 @dataclass(frozen=True)
@@ -59,8 +60,7 @@ class RiskEngine:
         ok = (
             np.isfinite(vals).all()
             and (vals > 0).all()
-            and bar["high"] >= max(bar["open"], bar["close"], bar["low"])
-            and bar["low"] <= min(bar["open"], bar["close"], bar["high"])
+            and bool(ohlc_coherent(vals[0], vals[1], vals[2], vals[3]))
             and math.isfinite(float(bar["volume"]))
             and bar["volume"] >= 0
         )

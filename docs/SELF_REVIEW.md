@@ -16,9 +16,11 @@
 
 ## B. Critique de mon propre travail
 
-1. **Aucun résultat réel validé à ce jour.** Tous les chiffres publiés viennent de données
-   synthétiques et ne prouvent que le bon fonctionnement du code. La première étude réelle
-   tourne sur le PC du propriétaire.
+1. **La CI ne testait que des données synthétiques « propres ».** Résultat : la première étude
+   réelle (STUDY-01) a été invalidée par un bug d'arrondi (comparaisons OHLC sans tolérance)
+   et un benchmark tronqué sans alerte. Corrigé en v0.4.1 avec tests de régression ; leçon :
+   tester sur des données réelles bruitées et faire échouer bruyamment plutôt que silencieusement.
+   Résultat réel corrigé : aucune stratégie ne bat le buy-and-hold, aucune n'est significative.
 2. **Moteur maison.** Bien testé (158 tests, causalité, golden values, métriques vérifiées contre
    empyrical), mais jamais comparé trade par trade à un moteur tiers.
 3. **Pine Script non compilé.** Le bac à sable n'a pas accès à TradingView : les trois scripts

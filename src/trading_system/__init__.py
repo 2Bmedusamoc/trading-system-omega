@@ -5,7 +5,7 @@ orders to any exchange, broker or financial account. All portfolios, orders,
 fills and P&L are virtual research artefacts.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 SIMULATION_ONLY = True
 SIMULATION_DISCLAIMER = "SIMULATION ONLY — NO REAL FINANCIAL TRANSACTIONS"

@@ -33,7 +33,7 @@ import pandas as pd
 from trading_system import SIMULATION_DISCLAIMER, __version__
 from trading_system.config.settings import BacktestConfig
 from trading_system.core.errors import CircuitBreakerTripped, OmegaError
-from trading_system.core.schema import DatasetMetadata
+from trading_system.core.schema import DatasetMetadata, ohlc_coherent
 from trading_system.data.fingerprint import fingerprint_frame
 from trading_system.portfolio.portfolio import Fill, VirtualPortfolio
 from trading_system.risk.engine import RiskEngine
@@ -216,8 +216,7 @@ def run_portfolio_backtest(
             valid[i] = (
                 np.isfinite(px).all(axis=0)
                 & (px > 0).all(axis=0)
-                & (hi >= np.maximum.reduce([o[i], c[i], lo]))
-                & (lo <= np.minimum.reduce([o[i], c[i], hi]))
+                & ohlc_coherent(o[i], hi, lo, c[i])
                 & np.isfinite(vol[i])
                 & (vol[i] >= 0)
             )

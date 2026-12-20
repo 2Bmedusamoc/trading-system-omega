@@ -79,6 +79,20 @@ def ensure_uv() -> str:
     return uv
 
 
+def use_local_uv_dirs() -> bool:
+    """Work around "os error 17" (cross-drive rename) seen when %LOCALAPPDATA% is redirected,
+    e.g. when launched from a sandboxed app: keep uv's cache and temp on the user drive.
+    Returns False if already applied."""
+    home = Path.home()
+    cache, tmp = home / ".uv-cache", home / ".uv-tmp"
+    if os.environ.get("UV_CACHE_DIR") == str(cache):
+        return False
+    cache.mkdir(exist_ok=True)
+    tmp.mkdir(exist_ok=True)
+    os.environ.update({"UV_CACHE_DIR": str(cache), "TMP": str(tmp), "TEMP": str(tmp)})
+    return True
+
+
 def run(cmd: list[str], root: Path) -> int:
     print("\n> " + " ".join(cmd))
     try:
@@ -112,7 +126,11 @@ def main() -> int:
     def sync() -> bool:
         nonlocal synced
         if not synced:
-            synced = run([uv, "sync", "--all-extras", "--locked"], root) == 0
+            cmd = [uv, "sync", "--all-extras", "--locked"]
+            synced = run(cmd, root) == 0
+            if not synced and use_local_uv_dirs():
+                print("Retrying with uv cache/temp in your user folder...")
+                synced = run(cmd, root) == 0
         return synced
 
     menu = {

@@ -16,6 +16,26 @@ from pydantic import BaseModel, Field
 
 PRICE_COLUMNS: tuple[str, ...] = ("open", "high", "low", "close")
 OHLCV_COLUMNS: tuple[str, ...] = (*PRICE_COLUMNS, "volume")
+
+# Relative tolerance for OHLC coherence. Adjusted prices (e.g. Yahoo split+dividend) carry
+# float rounding noise such as high=46.68211364746093 < close=46.68211364746094. Used by the
+# validator, the engine and the risk engine so they can never disagree.
+OHLC_REL_TOL: float = 1e-9
+
+
+def ohlc_coherent(o, h, lo, c):  # noqa: ANN001, ANN201 - scalars or numpy arrays
+    """True where high bounds open/close/low and low bounds open/close/high (with tolerance)."""
+    import numpy as np
+
+    o, h, lo, c = (np.asarray(x, dtype=float) for x in (o, h, lo, c))
+    top = np.maximum.reduce([o, c, lo])
+    bottom = np.minimum.reduce([o, c, h])
+    tol_hi = OHLC_REL_TOL * np.maximum(1.0, np.abs(top))
+    tol_lo = OHLC_REL_TOL * np.maximum(1.0, np.abs(bottom))
+    with np.errstate(invalid="ignore"):
+        return (h + tol_hi >= top) & (lo - tol_lo <= bottom)
+
+
 LONG_COLUMNS: tuple[str, ...] = ("timestamp", "instrument", *OHLCV_COLUMNS)
 
 Frequency = Literal["1D"]
