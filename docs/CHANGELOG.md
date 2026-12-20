@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 — 2026-12-20
+- **Windows launcher** `OmegaLauncher.exe` (`launcher/omega_launcher.py`, stdlib only): menu to
+  run a study, open the dashboard, update (git pull + uv sync), run the hold-out (confirmation
+  required), run tests, open exports, export Pine. Built by GitHub Actions on Windows with
+  PyInstaller and attached to the GitHub Release (`.github/workflows/release.yml`). Unsigned.
+- **TradingView export** (`omega export-pine`, `src/trading_system/export/`): Pine Script v6
+  `strategy()` scripts for STRAT-001, STRAT-002 and simple momentum, with next-open fills
+  (`process_orders_on_close=false`), costs folded into `commission_value`, `alert()` messages
+  and a simulation disclaimer. No webhooks, no short entries. Generated files in `pine/`.
+- `docs/SELF_REVIEW.md`: critique of the requests and of the work.
+- 158 tests.
+
 ## 0.3.0 — 2026-12-20
 - **Real data providers** (`data/providers/`): Yahoo Finance via yfinance (optional extra `data`,
   split+dividend adjusted), CSV folder provider; versioned downloads (`save_download`) never

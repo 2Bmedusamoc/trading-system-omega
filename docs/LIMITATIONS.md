@@ -1,6 +1,6 @@
 # Limitations register
 
-Updated 2026-12-20 (v0.3.0). Two kinds: limits of the **project** (what the software does not
+Updated 2026-12-20 (v0.4.0). Two kinds: limits of the **project** (what the software does not
 do or does approximately) and limits met by the **AI-assisted development environment**
 (what Claude could not do or verify while building it).
 
@@ -25,6 +25,9 @@ do or does approximately) and limits met by the **AI-assisted development enviro
 | P13 | Single-process, in-memory | Large universes (thousands of assets, minute data) will be slow | DuckDB-based pipelines if needed |
 | P14 | ML / regimes / stat-arb not implemented | — | ROADMAP M9 |
 | P15 | Project licence not chosen | Redistribution unclear | Owner decision (OPEN-001) |
+| P16 | Pine scripts generated but never compiled in TradingView; STRAT-001 `vol_target` not translated | Script may need small fixes; TradingView results differ from Omega (sizing, cost model, one symbol) | Owner pastes into Pine Editor and reports errors |
+| P17 | `OmegaLauncher.exe` unsigned, needs git + internet for first setup | SmartScreen warning; no offline install | Code-signing certificate (cost) if ever distributed |
+| P18 | TradingView alerts are visual only by design | No automation | Intentional: broker webhooks would be real trading (ADR-009) |
 
 ## B. Limits met during AI-assisted development
 

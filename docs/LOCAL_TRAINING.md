@@ -46,3 +46,16 @@ test ne serait plus indépendant.
 - Tes propres CSV (broker, autre fournisseur) : mets `TICKER.csv` dans `data\inbox\` et
   `provider = "csv_folder"`.
 - Sans réseau : `-NoRefresh` réutilise les données déjà téléchargées.
+
+## Lancer tout avec l'exécutable
+Télécharge `OmegaLauncher.exe` depuis
+https://github.com/2Bmedusamoc/trading-system-omega/releases/latest et place-le dans
+`C:\Users\radio\CLAUDE PIS\` (à côté du dossier `trading-system-omega`) ou dans ce dossier.
+Double-clic → menu (1 étude, 2 dashboard, 3 mise à jour, 4 hold-out, 5 tests, 6 exports,
+7 export TradingView). Windows affichera un avertissement SmartScreen car l'exe n'est pas signé :
+« Informations complémentaires » → « Exécuter quand même ».
+
+## TradingView (analyse et alertes seulement)
+Menu 7 (ou `uv run omega export-pine --all`) écrit `pine\omega_*.pine`. Dans TradingView :
+Pine Editor → coller le fichier → « Ajouter au graphique » → onglet Strategy Tester.
+Ne relie jamais les alertes à un broker par webhook : ce serait du trading réel automatisé.

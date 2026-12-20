@@ -19,6 +19,7 @@ reference (none yet).
 | M9b Significance | PSR, DSR, purged K-fold | TESTED |
 | M9c Metrics verification | Core metrics vs empyrical-reloaded | VERIFIED (core metrics only) |
 | M10 Real data & local training | Providers, walk-forward training, study export/ingest, hold-out guard | TESTED (offline); first real run pending |
+| M11 Launcher & TradingView | OmegaLauncher.exe (CI build), Pine v6 export | TESTED (CI / text); human check pending |
 | M9 Advanced research (rest) | Regimes, stat-arb, ML | PLANNED |
 
 ## Next priorities

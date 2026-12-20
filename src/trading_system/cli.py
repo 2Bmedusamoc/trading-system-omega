@@ -143,6 +143,19 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export_pine(args: argparse.Namespace) -> int:
+    from trading_system.export import PINE_STRATEGIES, export_pine
+
+    out = _paths(args).root / "pine"
+    ids = list(PINE_STRATEGIES) if args.all else [args.strategy]
+    params = json.loads(args.params) if args.params else {}
+    for sid in ids:
+        path = export_pine(sid, params if not args.all else None, out_dir=out)
+        print(f"{sid}: {path}")
+    print("Paste a file into TradingView > Pine Editor > Add to chart (research/alerts only).")
+    return 0
+
+
 def cmd_import(args: argparse.Namespace) -> int:
     store = DatasetStore(_paths(args).data)
     meta, rep = store.import_csv(
@@ -283,6 +296,12 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("ingest-study", help="Unpack a study export for analysis")
     s.add_argument("zip")
     s.set_defaults(func=cmd_ingest)
+
+    s = sub.add_parser("export-pine", help="Export strategies to TradingView Pine Script v6")
+    s.add_argument("--strategy", default="momentum_trend")
+    s.add_argument("--params", help="JSON params (e.g. those chosen by a study)")
+    s.add_argument("--all", action="store_true", help="Export every translatable strategy")
+    s.set_defaults(func=cmd_export_pine)
 
     s = sub.add_parser("import-csv", help="Import and validate a CSV file")
     s.add_argument("csv")

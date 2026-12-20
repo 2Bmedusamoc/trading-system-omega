@@ -21,5 +21,7 @@
 | ADR-017 | 2026-12-20 | Yahoo (yfinance) as first real-data source, run on the user's PC; exports contain derived results only | Free, long histories, adjusted prices; Yahoo terms = personal use, so no raw-data redistribution | Accepted |
 | ADR-018 | 2026-12-20 | Final hold-out (last 20%) evaluated at most once per study config, logged | Preserves an independent test despite iterative improvement | Accepted |
 | ADR-019 | 2026-12-20 | Stooq not integrated | Requires an API key since 2026 (pandas-datareader issue #1012) | Deferred |
+| ADR-020 | 2026-12-20 | Launcher .exe is a thin stdlib menu around `uv` + git, built by GitHub Actions with PyInstaller | Small, auditable, updates via `git pull`; bundling the whole stack would be ~300 MB and opaque | Accepted |
+| ADR-021 | 2026-12-20 | TradingView integration = Pine Script v6 export for analysis and `alert()` only; no webhook | Webhook → broker would be real automated trading (out of scope, ADR-009) | Accepted |
 | OPEN-002 | 2026-12-20 | Second real-data source for cross-checking Yahoo | Needed to verify data quality (e.g. Tiingo/EODHD with key, or broker CSV exports) | Open |
 | OPEN-001 | 2026-12-20 | Project licence | Not chosen (owner's decision). Until chosen, avoid copyleft and Commons-Clause dependencies | Open |

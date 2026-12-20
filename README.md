@@ -20,7 +20,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 cd TRADING_SYSTEM_OMEGA
 uv python install 3.13          # project-local Python, global install untouched
 uv sync --all-extras            # creates .venv from pyproject.toml + uv.lock
-uv run pytest                   # 146 tests
+uv run pytest                   # 158 tests
 ```
 
 Without uv: `py -3.13 -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -e ".[ui]" pytest ruff`.
@@ -55,7 +55,27 @@ Downloads real daily history on your machine (Yahoo Finance, personal/research u
 strategies with walk-forward validation and writes `exports\STUDY-….zip` (derived results only)
 to send back for analysis. Guide: `docs/LOCAL_TRAINING.md`.
 
-## What is implemented (v0.3.0)
+## One-click launcher (Windows)
+
+Download `OmegaLauncher.exe` from the latest
+[GitHub Release](https://github.com/2Bmedusamoc/trading-system-omega/releases/latest), put it
+next to (or inside) the `trading-system-omega` folder and double-click it. It offers a menu:
+study, dashboard, update, hold-out, tests, exports, Pine export. It is unsigned, so Windows
+SmartScreen will warn ("More info" → "Run anyway"); it is built by GitHub Actions from
+`launcher/omega_launcher.py`, which you can read.
+
+## TradingView (analysis and alerts only)
+
+```powershell
+uv run omega export-pine --all          # writes pine\omega_<strategy>.pine
+```
+Open TradingView → Pine Editor, paste a file, "Add to chart", then look at the Strategy Tester.
+Fills happen at the next bar's open like the Omega engine, but TradingView sizes positions in
+% of equity and applies costs as a single percentage, so numbers will differ slightly.
+The scripts emit `alert()` messages for visual alerts. **Never connect these alerts to a
+broker (webhooks)**: that would be real automated trading, outside this project's scope.
+
+## What is implemented (v0.4.0)
 
 | Area | Status |
 |---|---|
@@ -72,6 +92,8 @@ to send back for analysis. Guide: `docs/LOCAL_TRAINING.md`.
 | Probabilistic & Deflated Sharpe, purged K-fold | TESTED |
 | Core metrics vs empyrical-reloaded | VERIFIED |
 | Real-data providers, walk-forward training, study export/ingest, hold-out guard | TESTED (offline) |
+| Windows launcher (.exe built by CI) | IMPLEMENTED (CI build; not yet run by a human) |
+| TradingView Pine v6 export | TESTED (text); not yet compiled in TradingView |
 | ML, regime detection, stat-arb | PLANNED |
 
 Known limits: see `docs/LIMITATIONS.md`.

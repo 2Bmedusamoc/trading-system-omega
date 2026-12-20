@@ -1,0 +1,36 @@
+name: Build OmegaLauncher.exe
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Build launcher (stdlib only, one file)
+        run: |
+          python -m pip install "pyinstaller==6.22.3"
+          pyinstaller --onefile --console --name OmegaLauncher launcher/omega_launcher.py
+      - name: Smoke test (import only)
+        run: python -c "import ast,sys; ast.parse(open('launcher/omega_launcher.py').read())"
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: OmegaLauncher
+          path: dist/OmegaLauncher.exe
+      - name: Publish GitHub release asset
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/OmegaLauncher.exe --title "${{ github.ref_name }}" --notes "OmegaLauncher.exe - SIMULATION ONLY. Unsigned: Windows SmartScreen may warn (More info > Run anyway)." 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release upload "${{ github.ref_name }}" dist/OmegaLauncher.exe --clobber }
